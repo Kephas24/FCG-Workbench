@@ -1,0 +1,133 @@
+[project]
+# Paths are relative to this configuration file. Keep real data and results
+# outside the Git checkout.
+data_dir = "data/FC_matrix"
+output_dir = "results"
+
+[metadata]
+file = "participants.csv"
+subject_column = "subject_id"
+group_column = "group"
+
+[quality_control]
+matrix_sets = ["r"]
+matrix_set = "r"
+symmetry_tolerance = 1e-10
+require_exact_subject_match = true
+minimum_groups = 2
+minimum_subjects_per_group = 2
+output_subdir = "01_quality_control"
+
+[figures]
+dpi = 600
+
+[reference]
+matrix_set = "r"
+selection = "all"
+groups = []
+name = "pooled_reference"
+averaging = "fisher_z"
+output_subdir = "02_group_reference"
+
+[gradient]
+n_components = 10
+approach = "dm"
+kernel = "normalized_angle"
+sparsity = 0.9
+negative_policy = "keep"
+random_state = 0
+alpha = 0.5
+diffusion_time = 0
+sensitivity_sparsities = [0.9, 0.8, 0.7]
+minimum_subspace_similarity = 0.8
+output_subdir = "03_reference_gradient"
+
+[individual_gradients]
+matrix_set = "r"
+alignment = "procrustes"
+save_unaligned = true
+qc_components = 3
+minimum_alignment_correlation = 0.3
+output_subdir = "04_individual_gradients"
+
+[summary]
+selection_mode = "fixed_qc"
+components = [1, 2, 3]
+output_subdir = "05_gradient_summary"
+
+[statistics]
+analysis_components = [1, 2, 3]
+component_metrics = ["range"]
+include_global_dispersion = false
+extra_outcomes = []
+global_correction_method = "fdr_bh"
+continuous_covariates = ["age", "mean_fd_power"]
+categorical_covariates = ["sex"]
+reference_group = "HC"
+alpha = 0.05
+output_subdir = "06_global_statistics"
+
+[statistics.categorical_reference_levels]
+sex = "F"
+
+[statistics.permutation]
+run_sensitivity = false
+n_permutations = 10000
+random_state = 20260819
+exchangeability_blocks = []
+progress_every = 500
+global_pairwise_family = "all_outcomes_and_contrasts"
+
+[node_statistics]
+run_pairwise = true
+analysis_mode = "both"
+primary_outcome = "regional_gradient_scores"
+raw_gradient_coordinate_tests = true
+gradient_score_fdr_scope = "per_component"
+posthoc_gate = "omnibus_fdr"
+posthoc_correction = "holm"
+output_subdir = "07_node_statistics"
+
+[atlas]
+preset = "schaefer200_17networks"
+name = "Schaefer200_17Networks"
+expected_nodes = 200
+enable_network_analysis = true
+labels_file = "resources/atlas/Schaefer200_17Networks/Schaefer200_17Networks_labels.tsv"
+coordinates_file = "resources/atlas/Schaefer200_17Networks/Schaefer200_17Networks_coordinates.csv"
+coordinates_format = "csv"
+atlas_image_file = "resources/atlas/Schaefer200_17Networks/Schaefer2018_200Parcels_17Networks_order_FSLMNI152_1mm.nii"
+matrix_atlas_image_file = "resources/atlas/Schaefer200_17Networks/Schaefer2018_200Parcels_17Networks_order_FSLMNI152_3mm.nii"
+matrix_node_order_file = "data/FC_matrix/Schaefer200/GretnaSFCMatrixR/NodalIndex.txt"
+manifest_file = "resources/atlas/Schaefer200_17Networks/Schaefer200_17Networks_atlas_manifest.json"
+require_matrix_node_order = true
+validation_coordinates_file = ""
+coordinate_tolerance_mm = 5.0
+brainnet_surface_file = ""
+output_subdir = "08_anatomical_visualization"
+
+[reporting]
+language = "en"
+filename_language = "zh_CN"
+create_chinese_paper_package = true
+create_chinese_thesis_figure_package = false
+chinese_thesis_figure_directory = "中文毕业论文图片插图"
+thesis_caption_font_size_pt = 10.5
+preserve_english_outputs = true
+publication_theme = "nature"
+
+[matrices.r]
+directory = "Schaefer200/GretnaSFCMatrixR"
+file_pattern = "r*.txt"
+subject_id_regex = "^r(.+)\\.txt$"
+format = "text"
+delimiter = "whitespace"
+value_scale = "correlation"
+
+[matrices.z]
+directory = "Schaefer200/GretnaSFCMatrixZ"
+file_pattern = "z*.txt"
+subject_id_regex = "^z(.+)\\.txt$"
+format = "text"
+delimiter = "whitespace"
+value_scale = "fisher_z"

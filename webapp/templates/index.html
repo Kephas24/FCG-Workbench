@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FCG 本地分析工作台</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='app.css', v='20260823-thesis-figures-1') }}">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <p class="eyebrow">FUNCTIONAL CONNECTIVITY GRADIENT</p>
+      <h1>FCG 本地分析工作台</h1>
+      <p class="subtitle">数据仅在本机读取与保存 · 自动识别分组 · 质控通过后才能运行</p>
+    </div>
+    <div id="global-status" class="status-pill idle"><span></span>等待操作</div>
+  </header>
+
+  <main class="layout">
+    <aside class="sidebar">
+      <nav aria-label="页面导航">
+        <a href="#project">项目与数据</a>
+        <a href="#gradient">梯度参数</a>
+        <a href="#statistics">统计分析</a>
+        <a href="#atlas">图谱与输出</a>
+        <a href="#quality">质量控制</a>
+        <a href="#run">运行与日志</a>
+      </nav>
+      <div class="privacy-note">
+        <strong>本地模式</strong>
+        <p>网页只连接 <code>127.0.0.1</code>。矩阵不会上传到互联网。</p>
+      </div>
+    </aside>
+
+    <div class="content">
+      <section class="hero-card">
+        <div>
+          <span class="step-label">使用顺序</span>
+          <h2>每一步独立运行，质控与依赖逐级解锁</h2>
+          <p>修改任何配置或输入文件都会使旧质控失效；某一步报错只停在当前步骤。</p>
+        </div>
+        <div class="hero-actions">
+          <button class="button secondary" id="load-config">载入已有配置</button>
+        </div>
+      </section>
+
+      <section id="project" class="section-card">
+        <div class="section-heading">
+          <div><span class="step-label">01</span><h2>项目与数据</h2></div>
+          <p>路径可以是相对配置文件的位置，也可以直接选择绝对路径。</p>
+        </div>
+
+        <div class="field-grid two">
+          <label class="field wide">
+            <span>网页配置保存位置</span>
+            <div class="path-control"><input id="config-path" type="text"><button data-browse="save_toml" data-target="config-path">选择</button></div>
+            <small>网页会生成独立配置，不覆盖原始 <code>fcg_config.toml</code>。</small>
+          </label>
+          <label class="field">
+            <span>数据根目录</span>
+            <div class="path-control"><input id="data-dir" type="text"><button data-browse="directory" data-target="data-dir">选择</button></div>
+            <small>包含被试表、FC矩阵与图谱数据的目录。</small>
+          </label>
+          <label class="field">
+            <span>结果保存目录</span>
+            <div class="path-control"><input id="output-dir" type="text"><button data-browse="directory" data-target="output-dir">选择</button></div>
+            <small>所有表格、质控报告、图片和中间结果都保存在这里。</small>
+          </label>
+          <label class="field">
+            <span>被试信息表</span>
+            <input id="metadata-file" type="text">
+            <small>支持CSV、TSV、XLS和XLSX；相对路径以数据根目录为基准。</small>
+          </label>
+          <label class="field">
+            <span>被试编号列</span>
+            <input id="subject-column" type="text">
+            <small>必须与矩阵文件名提取出的编号完全对应。</small>
+          </label>
+          <label class="field">
+            <span>分组列</span>
+            <input id="group-column" type="text">
+            <small>自动识别2组、3组、4组或更多组，并生成全部两两比较。</small>
+          </label>
+          <label class="field"><span>对称性容差</span><input id="symmetry-tolerance" type="number" min="0" step="1e-10" value="1e-10"><small>矩阵与转置的最大允许误差；默认1e-10。放宽会接受更不对称的矩阵，应谨慎。</small></label>
+          <label class="field"><span>每组最少被试数</span><input id="minimum-group-size" type="number" min="2" step="1" value="2"><small>默认2仅作为数学下限；正式研究所需样本量应由效能分析决定。</small></label>
+          <label class="field checkbox"><input id="exact-subject-match" type="checkbox" checked><span>要求矩阵与被试表完全匹配</span><small>推荐开启；关闭后被试表可包含没有矩阵的额外记录。</small></label>
+        </div>
+
+        <div class="subsection-title"><h3>相关系数矩阵（r）</h3><span>用于个体梯度</span></div>
+        <div class="field-grid three">
+          <label class="field wide">
+            <span>矩阵目录</span>
+            <div class="path-control"><input id="r-directory" type="text"><button data-browse="directory" data-target="r-directory">选择</button></div>
+          </label>
+          <label class="field"><span>文件匹配</span><input id="r-pattern" type="text"><small>例如 <code>r*.txt</code></small></label>
+          <label class="field"><span>编号提取正则</span><input id="r-regex" type="text"><small>必须包含一对捕获括号。</small></label>
+          <label class="field"><span>文件格式</span><select id="r-format"><option>text</option><option>csv</option><option>tsv</option><option>npy</option></select></label>
+          <label class="field"><span>分隔符</span><select id="r-delimiter"><option value="whitespace">空白</option><option value="tab">制表符</option><option value="comma">逗号</option></select></label>
+        </div>
+
+        <div class="subsection-title"><h3>Fisher-Z矩阵（z）</h3><span>用于群体参考FC</span></div>
+        <div class="field-grid three">
+          <label class="field wide">
+            <span>矩阵目录</span>
+            <div class="path-control"><input id="z-directory" type="text"><button data-browse="directory" data-target="z-directory">选择</button></div>
+          </label>
+          <label class="field"><span>文件匹配</span><input id="z-pattern" type="text"></label>
+          <label class="field"><span>编号提取正则</span><input id="z-regex" type="text"></label>
+          <label class="field"><span>文件格式</span><select id="z-format"><option>text</option><option>csv</option><option>tsv</option><option>npy</option></select></label>
+          <label class="field"><span>分隔符</span><select id="z-delimiter"><option value="whitespace">空白</option><option value="tab">制表符</option><option value="comma">逗号</option></select></label>
+        </div>
+
+        <div class="run-actions">
+          <button class="button secondary large" id="inspect-data">预检查数据</button>
+          <button class="button primary large step-run" id="run-step-01" data-step="01">运行第01步：保存设置并正式质控</button>
+        </div>
+        <div id="inspection-result" class="inspection empty">点击“预检查数据”后显示被试数、组数和矩阵文件数。</div>
+      </section>
+
+      <section id="gradient" class="section-card">
+        <div class="section-heading">
+          <div><span class="step-label">02–04</span><h2>参考FC与梯度参数</h2></div>
+          <p>默认值来自BrainSpace教程及当前已复核流程。</p>
+        </div>
+        <div class="callout recommended"><strong>推荐默认：</strong>逐行去掉最弱90%，normalized angle，diffusion map，α=0.5；负连接不在BrainSpace前手工置零。</div>
+        <div class="field-grid three">
+          <label class="field"><span>参考名称</span><input id="reference-name" type="text" value="pooled_reference"><small>只允许名称，不能包含路径分隔符。</small></label>
+          <label class="field"><span>参考矩阵集合</span><select id="reference-matrix-set"><option value="r">相关系数矩阵 r（推荐）</option><option value="z">已有Fisher-Z矩阵 z</option></select><small>推荐从r矩阵内部执行Fisher-Z平均；第3步接收的参考矩阵始终转换回r。</small></label>
+          <label class="field"><span>参考平均方式</span><select id="reference-averaging"><option value="fisher_z">Fisher-Z平均（推荐）</option><option value="arithmetic_r">直接平均r</option></select><small>直接平均r仅适用于相关系数矩阵；通常优先Fisher-Z平均。</small></label>
+          <label class="field"><span>参考样本</span><select id="reference-selection"><option value="all">全部被试</option><option value="groups">指定组别</option></select><small>全部被试模板对组间比较保持对称；指定组可建立HC模板。</small></label>
+          <label class="field"><span>指定参考组</span><input id="reference-groups" type="text"><small>仅在“指定组别”时使用，多个组用逗号分隔。</small></label>
+          <label class="field"><span>梯度算法</span><select id="approach"><option value="dm">Diffusion map（推荐）</option><option value="le">Laplacian eigenmaps</option><option value="pca">PCA</option></select><small>更换算法会改变梯度尺度和形态，不应与默认结果直接比较。</small></label>
+          <label class="field"><span>相似性核</span><select id="kernel"><option value="normalized_angle">Normalized angle（推荐）</option><option value="cosine">Cosine</option><option value="pearson">Pearson</option><option value="spearman">Spearman</option><option value="gaussian">Gaussian</option></select><small>决定如何比较节点的全脑连接轮廓。</small></label>
+          <label class="field"><span>稀疏度</span><input id="sparsity" type="number" min="0" max="0.99" step="0.01" value="0.9"><small>0.90表示去掉最弱90%、约保留最强10%；越大越稀疏，过大会丢失稳定连接。</small></label>
+          <label class="field"><span>负连接</span><select id="negative-policy"><option value="keep">BrainSpace官方流程：不预先置零（推荐）</option><option value="zero">进入BrainSpace前手工置零（敏感性）</option></select><small>BrainSpace仍会在构建affinity时处理负相似度；参考与个体必须采用同一规则。</small></label>
+          <label class="field"><span>计算梯度数</span><input id="n-components" type="number" min="4" max="100" value="10"><small>默认计算10个以展示特征值曲线并检查G3/G4边界；第3、4步仍质控G1-G3，第5–8步可选择其子集。</small></label>
+          <label class="field"><span>梯度质控规则</span><select id="component-selection-mode"><option value="fixed_qc">预先固定G1、G2、G3并由软件质控（推荐）</option></select><small>质控不读取P值或组间效应；通过后，在第05–07部分选择哪些梯度进入正式分析。</small></label>
+          <input id="summary-components" type="hidden" value="1,2,3">
+          <label class="field"><span>Diffusion α</span><input id="alpha" type="number" min="0" max="1" step="0.1" value="0.5"><small>0.5在采样密度与流形结构之间折中；仅DM使用。</small></label>
+          <label class="field"><span>Diffusion time</span><input id="diffusion-time" type="number" min="0" step="1" value="0"><small>0为BrainSpace多尺度设置；增大会强化较慢扩散模态。</small></label>
+          <label class="field"><span>随机种子</span><input id="gradient-seed" type="number" step="1" value="0"><small>固定后可重复得到同一结果。</small></label>
+          <label class="field"><span>对齐方法</span><select id="alignment"><option value="procrustes">Procrustes（推荐）</option></select><small>解决个体梯度的符号、顺序和旋转不确定性。</small></label>
+          <label class="field"><span>个体矩阵集合</span><select id="individual-matrix-set"><option value="r">相关系数矩阵 r（推荐）</option><option value="z">Fisher-Z矩阵 z</option></select><small>选择z时会先自动tanh转换为相关系数。</small></label>
+          <label class="field"><span>最低对齐相关阈值</span><input id="alignment-warning" type="number" min="-1" max="1" step="0.05" value="0.3"><small>任一被试的G1-G3与参考相关低于该值时第4步失败；软件不自动删除被试。</small></label>
+          <label class="field"><span>稀疏度敏感性值</span><input id="sensitivity-sparsities" type="text" value="0.9,0.8,0.7"><small>软件比较G1-G3子空间在这些稀疏度下是否稳定；主结果仍使用上方主稀疏度。</small></label>
+          <label class="field"><span>最低子空间相似度</span><input id="minimum-subspace-similarity" type="number" min="0" max="1" step="0.05" value="0.8"><small>任一敏感性稀疏度低于该阈值时，第3步质控失败。</small></label>
+        </div>
+        <div class="run-actions">
+          <button class="button primary step-run" id="run-step-02" data-step="02" disabled>运行第02步：构建参考FC</button>
+          <button class="button primary step-run" id="run-step-03" data-step="03" disabled>运行第03步：参考梯度与稳定性质控</button>
+          <button class="button primary step-run" id="run-step-04" data-step="04" disabled>运行第04步：个体梯度与对齐质控</button>
+        </div>
+        <div id="gradient-selection-result" class="inspection empty">G1-G3已预先锁定；第3、4步完成后这里显示连通性、稀疏度稳定性与个体对齐门禁。</div>
+      </section>
+
+      <section id="statistics" class="section-card">
+        <div class="section-heading">
+          <div><span class="step-label">05–07</span><h2>指标与统计分析</h2></div>
+          <p>分组数量由被试表决定；统计梯度和全局离散度可在运行前自主勾选。</p>
+        </div>
+        <div class="field-grid three">
+          <div class="indicator-panel">
+            <div class="indicator-heading"><strong>选择进入第5–8步的梯度与被试级指标</strong><small>必须至少选择一个梯度。选择会同步控制范围表、总体统计、ROI统计和图片；正式研究应在查看组间结果前固定。</small></div>
+            <div class="indicator-options">
+              <label class="indicator-option"><input id="analysis-g1" type="checkbox" checked><span><strong>G1 range</strong><small>G1最大值−最小值；同时生成G1的ROI统计与图片。</small></span></label>
+              <label class="indicator-option"><input id="analysis-g2" type="checkbox" checked><span><strong>G2 range</strong><small>G2最大值−最小值；同时生成G2的ROI统计与图片。</small></span></label>
+              <label class="indicator-option"><input id="analysis-g3" type="checkbox"><span><strong>G3 range</strong><small>需要把G3作为正式结局时勾选；否则不进入第5–8步统计图表。</small></span></label>
+              <label class="indicator-option"><input id="global-dispersion" type="checkbox"><span><strong>Global dispersion</strong><small>所选梯度空间中，全部节点到被试自身质心的平方欧氏距离之和。</small></span></label>
+            </div>
+          </div>
+          <label class="field"><span>统计参照组</span><select id="reference-group"></select><small>分组变量进行回归编码时作为比较基线，通常选健康对照组。它只影响系数的表达方向，不改变总体组效应和完整两两比较。</small></label>
+          <label class="field"><span>节点分析方案</span><select id="node-analysis-mode"><option value="both">所选梯度的区域值（主要）＋节点偏心度（补充，推荐）</option><option value="regional_gradient_scores">仅所选梯度的区域值</option><option value="nodal_eccentricity">仅节点偏心度</option></select><small>区域梯度值保留“沿哪条轴、向哪一端移动”的信息；偏心度在当前勾选的梯度空间中计算。</small></label>
+          <div class="covariate-panel">
+            <div class="covariate-heading">
+              <div><strong>协变量设置</strong><small>每个协变量单独一行；名称必须与 <code>participants.csv</code> 的列名完全一致。</small></div>
+              <button class="button secondary" id="add-covariate" type="button">＋ 添加协变量</button>
+            </div>
+            <div class="covariate-columns" aria-hidden="true"><span>列名</span><span>变量类型</span><span>分类参照水平（分类变量必填）</span><span></span></div>
+            <div id="covariate-rows"></div>
+            <datalist id="metadata-column-options"></datalist>
+            <div class="covariate-note">
+              <strong>分类参照水平：</strong>分类协变量哑变量编码时作为比较基线。例如 <code>sex</code> 选择 <code>F</code> 后，性别系数表示其他水平相对F的差异；它不等于统计参照组。
+            </div>
+          </div>
+          <label class="field checkbox"><input id="run-permutation-sensitivity" type="checkbox"><span>运行Freedman-Lane置换敏感性分析（可选）</span><small>默认关闭。HC3稳健GLM是主分析；只有需要额外稳健性复核时才勾选。</small></label>
+          <label class="field"><span>置换次数</span><input id="n-permutations" type="number" min="1" step="1000" value="10000"><small>默认10,000；只影响第6、7步的敏感性分析。</small></label>
+          <label class="field"><span>置换随机种子</span><input id="permutation-seed" type="number" step="1" value="20260819"></label>
+          <label class="field"><span>交换分层列</span><input id="exchangeability-blocks" type="text"><small>独立被试留空；多中心可按设计填写site。不能替代家系或重复测量的多层交换块。</small></label>
+          <label class="field"><span>总体显著性水平</span><input id="stat-alpha" type="number" min="0.001" max="0.2" step="0.01" value="0.05"><small>默认0.05。</small></label>
+          <div class="multiplicity-panel">
+            <div class="multiplicity-heading">
+              <div><strong>多重比较校正方案</strong><small>整体指标可在分析前选择；正式研究必须预先确定，不能查看结果后反复更换。显著性水平使用上方的α。</small></div>
+              <span class="locked-badge">运行前选择</span>
+            </div>
+            <div class="multiplicity-grid">
+              <label class="field"><span>被试级总体结局</span><select id="global-correction-method"><option value="fdr_bh">BH‑FDR（探索性研究推荐）</option><option value="holm">Holm‑FWER（验证性研究推荐）</option><option value="bonferroni">Bonferroni‑FWER（最保守）</option></select><small>只校正当前勾选的范围/全局离散度总体检验；阳性结局内的两两比较固定使用Holm。</small></label>
+              <label class="field"><span>ROI总体效应</span><select disabled><option>BH‑FDR</option></select><small>检验每个ROI是否存在总体组别效应。</small></label>
+              <label class="field"><span>区域梯度值校正范围</span><select disabled><option>每条勾选梯度分别跨全部ROI</option></select><small>每条勾选梯度独立构成一个校正家族；未勾选梯度不生成统计结果。</small></label>
+              <label class="field"><span>ROI保护性事后比较</span><select disabled><option>总体FDR阳性ROI内：全部对比做Holm校正</option></select><small>先在每条梯度全部ROI中进行总体BH‑FDR；只有阳性ROI进入两两比较，并在每个ROI内对全部计划对比控制Holm‑FWER。</small></label>
+              <label class="field"><span>节点偏心度</span><select disabled><option>独立BH‑FDR家族</option></select><small>仅在选择偏心度或“两者同时分析”时运行。</small></label>
+              <label class="field"><span>置换敏感性分析</span><select disabled><option>maxF / max|T| FWER</option></select><small>Freedman–Lane置换用于稳健性复核，不替代HC3主分析。</small></label>
+            </div>
+            <div class="multiplicity-note">整体指标结果始终保留未校正 <code>p_value_HC3</code>，并输出通用字段 <code>p_adjusted</code>、<code>reject_adjusted</code> 和所选方法名称；ROI总体结果使用 <code>p_FDR_BH</code>/<code>reject_FDR</code>，保护性事后结果使用 <code>p_Holm</code>/<code>reject_Holm</code>。</div>
+          </div>
+        </div>
+        <div class="run-actions">
+          <button class="button primary step-run" id="run-step-05" data-step="05" disabled>运行第05步：计算勾选指标</button>
+          <button class="button primary step-run" id="run-step-06" data-step="06" disabled>运行第06步：被试级HC3统计</button>
+          <button class="button primary step-run" id="run-step-07" data-step="07" disabled>运行第07步：区域梯度值与节点偏心度统计</button>
+        </div>
+      </section>
+
+      <section id="atlas" class="section-card">
+        <div class="section-heading">
+          <div><span class="step-label">08</span><h2>图谱与图片输出</h2></div>
+          <p>默认Schaefer‑200（17 Networks），适合较低空间分辨率数据并可自动验证经典G1/G2网络轴；Schaefer‑400也随源码提供。其他图谱请通过自定义选项配置。矩阵、标签和坐标节点数必须完全一致。</p>
+        </div>
+        <div class="field-grid two">
+          <label class="field"><span>图谱预设</span><select id="atlas-preset"><option value="schaefer200_17networks" selected>Schaefer‑200 / 17 Networks（默认，低分辨率数据推荐）</option><option value="schaefer400_17networks">Schaefer‑400 / 17 Networks（兼容既有400×400数据）</option><option value="custom">自定义图谱</option></select><small>选择预设会自动填写配套资源；200节点图谱必须使用重新生成的200×200 FC矩阵。</small></label>
+          <label class="field"><span>图谱名称</span><input id="atlas-name" type="text" value="Schaefer200_17Networks" readonly></label>
+          <label class="field"><span>预期节点数</span><input id="expected-nodes" type="number" min="2" step="1" value="200" readonly><small>第1步强制核对FC矩阵维度、标签和坐标数量。</small></label>
+          <label class="field"><span>标签文件</span><div class="path-control"><input id="labels-file" type="text" value="resources/atlas/Schaefer200_17Networks/Schaefer200_17Networks_labels.tsv"><button data-browse="file" data-target="labels-file">选择</button></div><small>预设加载后自动显示当前电脑上的绝对路径；支持标准CSV/TSV标签表或GRETNA *_region_info.xls。</small></label>
+          <label class="field"><span>坐标文件</span><div class="path-control"><input id="coordinates-file" type="text" value="resources/atlas/Schaefer200_17Networks/Schaefer200_17Networks_coordinates.csv"><button data-browse="file" data-target="coordinates-file">选择</button></div></label>
+          <label class="field"><span>坐标格式</span><select id="coordinates-format"><option value="gretna_excel">GRETNA图谱Excel</option><option value="brainnet_node">BrainNet .node</option><option value="text">文本</option><option value="csv" selected>CSV</option></select></label>
+          <label class="field"><span>图谱影像（可选）</span><div class="path-control"><input id="atlas-image-file" type="text" value="resources/atlas/Schaefer200_17Networks/Schaefer2018_200Parcels_17Networks_order_FSLMNI152_1mm.nii"><button data-browse="file" data-target="atlas-image-file">选择</button></div><small>Schaefer预设包含NIfTI影像；自定义节点图谱可留空。</small></label>
+          <label class="field"><span>计算FC时实际使用的图谱NIfTI</span><div class="path-control"><input id="matrix-atlas-image-file" type="text"><button data-browse="file" data-target="matrix-atlas-image-file">选择</button></div><small>第1步将与预设清单中的SHA‑256逐字节核对，避免选错Schaefer版本、空间或分辨率。</small></label>
+          <label class="field"><span>矩阵ROI顺序侧车文件</span><div class="path-control"><input id="matrix-node-order-file" type="text"><button data-browse="file" data-target="matrix-node-order-file">选择</button></div><small>GRETNA请选择NodalIndex.txt；也支持含node_index及可选region_name的CSV、TSV或Excel。第1步严格按文件行顺序核对。</small></label>
+          <label class="field"><span>图谱校验清单</span><div class="path-control"><input id="atlas-manifest-file" type="text" readonly><button data-browse="file" data-target="atlas-manifest-file">选择</button></div><small>内置预设使用锁定的标签、坐标、图谱影像及ROI名称顺序校验码。</small></label>
+          <label class="field checkbox"><input id="require-matrix-node-order" type="checkbox" checked><span>强制验证矩阵ROI顺序</span><small>内置图谱建议始终开启；缺少侧车文件时第1步停止，防止矩阵维度正确但ROI顺序错误的数据进入分析。</small></label>
+          <label class="field"><span>验证坐标文件（可选）</span><div class="path-control"><input id="validation-coordinates" type="text"><button data-browse="file" data-target="validation-coordinates">选择</button></div><small>Schaefer预设没有独立的第二套验证坐标，默认留空；自定义图谱可提供第二套坐标用于验证。</small></label>
+          <label class="field"><span>BrainNet表面模板（可选）</span><div class="path-control"><input id="brainnet-surface-file" type="text" value=""><button data-browse="file" data-target="brainnet-surface-file">选择</button></div><small>如需在BrainNet Viewer中打开导出的节点文件，请自行提供并遵守对应资源的许可。</small></label>
+          <label class="field"><span>坐标容差（mm）</span><input id="coordinate-tolerance" type="number" min="0" step="0.5" value="5"></label>
+          <label class="field"><span>TIFF分辨率（dpi）</span><input id="figure-dpi" type="number" min="72" max="2400" step="50" value="600"><small>默认600 dpi；TIFF采用无损LZW压缩。PDF同时保留矢量输出，不再生成PNG。</small></label>
+          <label class="field"><span>中文文件名论文结果包</span><input id="chinese-paper-package" type="checkbox" checked><small>第8步额外生成“中文论文结果”文件夹：仅目录名、文件名和索引使用中文；CSV表头、数据内容及图内文字保持英文，原始英文结果始终保留。</small></label>
+          <label class="field checkbox"><input id="chinese-thesis-figures" type="checkbox"><span>生成中文毕业论文图片插图（本次第8步可选）</span><small>默认关闭。勾选后单独生成“中文毕业论文图片插图”文件夹：图题位于图下方居中，中文五号宋体，英文和数字Times New Roman；图内通用英文缩写保留，变量符号斜体。切换本项不会要求重跑第1–7步。</small></label>
+        </div>
+        <div class="run-actions">
+          <button class="button primary step-run" id="run-step-08" data-step="08" disabled>运行第08步：解剖标注与图片输出</button>
+        </div>
+      </section>
+
+      <section id="quality" class="section-card">
+        <div class="section-heading">
+          <div><span class="step-label">GATE</span><h2>自动质量控制</h2></div>
+          <p>强制错误会关闭后续按钮；警告会展示但不自动删除数据。</p>
+        </div>
+        <div id="qc-result" class="qc-placeholder">
+          尚未运行质控。系统将检查全部使用中的矩阵集合、被试匹配、分组、协变量、统计设计、正连接支持、图谱节点数和输入文件签名。
+        </div>
+      </section>
+
+      <section id="run" class="section-card run-card">
+        <div class="section-heading">
+          <div><span class="step-label">RUN</span><h2>运行流程</h2></div>
+          <p>这里仅显示状态与日志；请在各部分末尾单独运行对应步骤。</p>
+        </div>
+        <div id="stepper" class="stepper"></div>
+        <div class="run-actions">
+          <button id="cancel-run" class="button danger" disabled>取消运行</button>
+          <button id="open-output" class="button secondary">打开结果目录</button>
+        </div>
+        <div class="log-heading"><h3>运行日志</h3><button id="copy-log" class="text-button">复制日志</button></div>
+        <pre id="log-output" class="log-output" aria-live="polite">等待运行……</pre>
+      </section>
+    </div>
+  </main>
+
+  <div id="toast" class="toast" role="status"></div>
+  <script src="{{ url_for('static', filename='app.js', v='20260823-thesis-figures-1') }}"></script>
+</body>
+</html>

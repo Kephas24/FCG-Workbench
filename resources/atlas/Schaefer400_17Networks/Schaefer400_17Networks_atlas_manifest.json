@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "preset": "schaefer400_17networks",
+  "atlas_name": "Schaefer400_17Networks",
+  "expected_nodes": 400,
+  "node_index_sequence_sha256": "079c7f8c11c1f937511ef9b17fdcc14345730c69d29d3d269175eb545ce02f45",
+  "region_name_sequence_sha256": "bf696f704acbb17f19410664a315f6d6e3efcc6a0ba6e2944c82954884651958",
+  "required_roles": [
+    "labels_file",
+    "coordinates_file",
+    "atlas_image_file",
+    "matrix_atlas_image_file"
+  ],
+  "resources": {
+    "labels_file": {
+      "filename": "Schaefer400_17Networks_labels.tsv",
+      "sha256": "5833a24263ec273108a77e86852e319307afd4cf368e1238fcd69ccd78a7c80b"
+    },
+    "coordinates_file": {
+      "filename": "Schaefer400_17Networks_coordinates.csv",
+      "sha256": "06790835ab328bdc5d7b1f70677cb32cab35ee6f7de7cd5089861835b0750759"
+    },
+    "atlas_image_file": {
+      "filename": "Schaefer2018_400Parcels_17Networks_order_FSLMNI152_1mm.nii",
+      "sha256": "b5ca8ed6950da74227445eb49cce6e9474f7192f8924b8c1993f88784e22a30d"
+    },
+    "matrix_atlas_image_file": {
+      "filename": "Schaefer2018_400Parcels_17Networks_order_FSLMNI152_3mm.nii",
+      "sha256": "5fe508c79e351987468c0c91a5f038364e2762d1920779f4be35ca22e7f9d861"
+    }
+  },
+  "notes": {
+    "matrix_atlas": "The 3 mm FSLMNI152 label image is the checksum-locked atlas used for GRETNA FC extraction in this project.",
+    "matrix_order": "A separate ordered NodalIndex.txt or named ROI sidecar is required at QC time."
+  }
+}

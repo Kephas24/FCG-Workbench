@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "preset": "schaefer200_17networks",
+  "atlas_name": "Schaefer200_17Networks",
+  "expected_nodes": 200,
+  "node_index_sequence_sha256": "b7703f7bd998bf1bd1b143ad055c4bbc828d0855b5be7d662747a48ef14c437a",
+  "region_name_sequence_sha256": "d66929bb04bea4a6d4284c94cbdab6a41caed97dc00c677923955f3df27cd00b",
+  "required_roles": [
+    "labels_file",
+    "coordinates_file",
+    "atlas_image_file",
+    "matrix_atlas_image_file"
+  ],
+  "resources": {
+    "labels_file": {
+      "filename": "Schaefer200_17Networks_labels.tsv",
+      "sha256": "eed416f3f9297c9ce0507ec91d857c6ddab5b687d0deb08c36551d730d4dcb83"
+    },
+    "coordinates_file": {
+      "filename": "Schaefer200_17Networks_coordinates.csv",
+      "sha256": "43832c5989c8654f15525eb022a5131a60b7edeac38680d204ef1b571f0facc9"
+    },
+    "atlas_image_file": {
+      "filename": "Schaefer2018_200Parcels_17Networks_order_FSLMNI152_1mm.nii",
+      "sha256": "103ea1b34573c44fe7fdf8180c10bc5fdd4a41cde21a3e60f6d579b26c2bfa4a"
+    },
+    "matrix_atlas_image_file": {
+      "filename": "Schaefer2018_200Parcels_17Networks_order_FSLMNI152_3mm.nii",
+      "sha256": "f4337a2cb33dd9c29870c8c7177874fb467761fd70245607e65ed2b20d7d108f"
+    }
+  },
+  "source": {
+    "official_image_url": "https://raw.githubusercontent.com/ThomasYeoLab/CBIG/master/stable_projects/brain_parcellation/Schaefer2018_LocalGlobal/Parcellations/MNI/Schaefer2018_200Parcels_17Networks_order_FSLMNI152_1mm.nii.gz",
+    "official_image_gz_sha256": "360d582d9cc12946a1f6eb7fc3a79789d04bbba43f14376920f02011611034f6",
+    "official_lookup_table_url": "https://raw.githubusercontent.com/ThomasYeoLab/CBIG/master/stable_projects/brain_parcellation/Schaefer2018_LocalGlobal/Parcellations/MNI/freeview_lut/Schaefer2018_200Parcels_17Networks_order.txt",
+    "official_lookup_table_sha256": "8b6f9643d8ba87e12062b22e164e82835a18ee63055119f92ce2ca5c6688dc95"
+  },
+  "notes": {
+    "matrix_atlas": "The 3 mm FSLMNI152 label image is the checksum-locked atlas used for GRETNA FC extraction in this project.",
+    "matrix_order": "A separate ordered NodalIndex.txt or named ROI sidecar is required at QC time."
+  }
+}

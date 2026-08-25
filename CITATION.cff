@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use FCG Workbench, please cite the software and the underlying methods."
+type: software
+title: "FCG Workbench"
+version: 0.1.0
+date-released: 2026-08-25
+authors:
+  - given-names: Kaifang
+    family-names: Yao
+repository-code: "https://github.com/Kephas24/FCG-Workbench"
+license: MIT
+keywords:
+  - functional connectivity
+  - gradient mapping
+  - resting-state fMRI
+  - neuroimaging
